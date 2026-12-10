@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.2] - 2026-12-10
+
+### Fixed
+
+- `tools/env_inspect.py` crashed on a value holding a comma-separated list of URLs, such as
+  `CORS_ORIGINS=http://localhost:5173,http://localhost:3000`, because the URL parser read
+  `5173,http:` as the port. Each URL of such a list is now redacted on its own; a list that is
+  not all URLs is redacted whole, and a URL whose port cannot be parsed is redacted instead of
+  crashing.
+
 ## [0.3.1] - 2026-10-23
 
 ### Fixed
