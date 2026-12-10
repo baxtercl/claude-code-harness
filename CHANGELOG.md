@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.3] - 2026-12-10
+
+### Security
+
+- `tools/env_inspect.py` 0.3.2 split any value on commas, so a password holding `,https://`
+  turned into "URLs" whose port and username printed the password. A value with an `@` is no
+  longer split: lists of URLs (CORS origins) carry no credentials.
+- A URL username with no password is masked (`https://***@host`): in a Sentry DSN or a git remote
+  the username is the token itself. Next to a password it is still shown, as in database URLs.
+
 ## [0.3.2] - 2026-12-10
 
 ### Fixed
