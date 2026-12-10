@@ -33,8 +33,12 @@ def redact_url(value: str) -> str | None:
     netloc = parts.hostname
     if port:
         netloc = f"{netloc}:{port}"
-    if parts.username:
+    # Without a password the username is often the secret itself (a token in a
+    # Sentry DSN or a git remote), so it is only kept next to a password.
+    if parts.password is not None:
         netloc = f"{parts.username}:***@{netloc}"
+    elif parts.username is not None:
+        netloc = f"***@{netloc}"
     return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
 
 
@@ -44,7 +48,10 @@ def redact(value: str) -> str:
         return ""
     if SAFE_LITERAL.match(value):
         return value
-    urls = [redact_url(item.strip()) for item in value.split(",")]
+    # A list of URLs (CORS origins) carries no credentials. With an "@" the commas
+    # may belong to a password, and splitting would print its pieces as URL parts.
+    items = [value] if "@" in value else value.split(",")
+    urls = [redact_url(item.strip()) for item in items]
     if all(url is not None for url in urls):
         return ",".join(urls)
     return f"***REDACTED*** ({len(value)} chars)"
