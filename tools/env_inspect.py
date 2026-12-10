@@ -5,7 +5,8 @@ The sanctioned way for an agent (or a human sharing a screen) to answer
 "which flags are on and which database does this environment point to?"
 without a secret ever reaching a transcript.
 
-Kept as-is: booleans, numbers, and the scheme/host/port/path of URLs.
+Kept as-is: booleans, numbers, and the scheme/host/port/path of URLs, also
+in comma-separated lists such as CORS origins.
 Redacted: everything else, plus credentials embedded in URLs.
 
 Usage: python3 tools/env_inspect.py [path/to/.env]
@@ -23,11 +24,15 @@ SAFE_LITERAL = re.compile(r"^(true|false|yes|no|on|off|\d+(\.\d+)?)$", re.IGNORE
 
 def redact_url(value: str) -> str | None:
     parts = urlsplit(value)
+    try:
+        port = parts.port
+    except ValueError:
+        return None
     if not parts.scheme or not parts.hostname:
         return None
     netloc = parts.hostname
-    if parts.port:
-        netloc = f"{netloc}:{parts.port}"
+    if port:
+        netloc = f"{netloc}:{port}"
     if parts.username:
         netloc = f"{parts.username}:***@{netloc}"
     return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
@@ -39,9 +44,9 @@ def redact(value: str) -> str:
         return ""
     if SAFE_LITERAL.match(value):
         return value
-    url = redact_url(value)
-    if url is not None:
-        return url
+    urls = [redact_url(item.strip()) for item in value.split(",")]
+    if all(url is not None for url in urls):
+        return ",".join(urls)
     return f"***REDACTED*** ({len(value)} chars)"
 
 

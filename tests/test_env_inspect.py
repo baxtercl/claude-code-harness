@@ -31,3 +31,18 @@ def test_never_prints_a_secret():
     text = "\n".join(env_inspect.inspect(SAMPLE))
     assert "s3cr3t" not in text
     assert "sk-abcdef" not in text
+
+
+def test_redacts_each_url_of_a_comma_separated_list():
+    out = env_inspect.inspect("CORS_ORIGINS=http://localhost:5173,https://u:pw@app.example.com")
+    assert out == ["CORS_ORIGINS=http://localhost:5173,https://u:***@app.example.com"]
+
+
+def test_a_list_that_is_not_all_urls_is_redacted_whole():
+    out = env_inspect.inspect("MIXED=http://localhost:5173,s3cr3t")
+    assert out == ["MIXED=***REDACTED*** (28 chars)"]
+
+
+def test_an_unparseable_port_is_redacted_instead_of_crashing():
+    out = env_inspect.inspect("BROKEN=http://u:pw@host:notaport/db")
+    assert out == ["BROKEN=***REDACTED*** (28 chars)"]
